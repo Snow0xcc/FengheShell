@@ -240,6 +240,7 @@ pub async fn chat(
     }
 
     let mut text_out = String::new();
+    let mut reasoning_out = String::new();
     let mut tool_calls: BTreeMap<usize, (String, String, String)> = BTreeMap::new();
     let mut finish_reason = String::new();
     let mut tokens_in: Option<u32> = None;
@@ -276,6 +277,19 @@ pub async fn chat(
                     if !content.is_empty() {
                         text_out.push_str(content);
                         sink(ChatDelta::Text(content.to_string()));
+                    }
+                }
+                // 推理型模型（Ollama 把思考放在 `reasoning`，DeepSeek 用
+                // `reasoning_content`）会把正文写到这里。正文为空时用它兜底 ——
+                // 否则思考阶段耗尽 max_tokens 时 `content` 一直是空串，
+                // 面板看起来就像「AI 没有回复」。
+                if let Some(rc) = delta
+                    .get("reasoning")
+                    .or_else(|| delta.get("reasoning_content"))
+                    .and_then(|c| c.as_str())
+                {
+                    if !rc.is_empty() {
+                        reasoning_out.push_str(rc);
                     }
                 }
                 if let Some(tcs_arr) = delta.get("tool_calls").and_then(|t| t.as_array()) {
@@ -322,6 +336,11 @@ pub async fn chat(
             input: serde_json::from_str(&args).unwrap_or(serde_json::Value::Null),
         })
         .collect();
+
+    // 正文为空（纯推理模型，或思考超过 max_tokens 被截断）时用推理内容兜底。
+    if text_out.trim().is_empty() && !reasoning_out.trim().is_empty() {
+        text_out = reasoning_out;
+    }
 
     Ok(ChatResponse {
         text: text_out,
