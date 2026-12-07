@@ -433,6 +433,69 @@ fn endpoint_default(protocol: &str) -> &'static str {
     }
 }
 
+/// Whether an empty API key should block sending. Local model servers (Ollama,
+/// and OpenAI-compatible servers on loopback / private hosts such as LM Studio,
+/// vLLM, llama.cpp or a localhost proxy) normally accept no key, so only demand
+/// one for a remote endpoint. Keeps the "please configure" hint for cloud
+/// defaults without locking local-only users out of the AI entirely.
+fn endpoint_needs_api_key(endpoint: &str, protocol: &str) -> bool {
+    if protocol == "ollama" {
+        return false;
+    }
+    let e = endpoint.trim().to_ascii_lowercase();
+    let local = e.contains("localhost")
+        || e.contains("127.0.0.1")
+        || e.contains("://::1")
+        || e.contains("[::1]")
+        || e.contains("0.0.0.0")
+        || e.contains("host.docker.internal")
+        || e.contains("://10.")
+        || e.contains("://192.168.")
+        || e.contains(".local");
+    !local
+}
+
+#[cfg(test)]
+mod endpoint_key_tests {
+    use super::endpoint_needs_api_key;
+
+    #[test]
+    fn local_endpoints_do_not_need_a_key() {
+        for e in [
+            "http://localhost:11434/v1",
+            "http://127.0.0.1:1234/v1",
+            "http://10.0.0.5:8000/v1",
+            "http://192.168.1.20:8080/v1",
+            "http://host.docker.internal:1234/v1",
+            "http://mybox.local:5000/v1",
+            "http://[::1]:8000/v1",
+        ] {
+            assert!(!endpoint_needs_api_key(e, "openai-completions"), "{e}");
+        }
+        // The Ollama protocol never needs a key, whatever the endpoint.
+        assert!(!endpoint_needs_api_key(
+            "https://remote.example/v1",
+            "ollama"
+        ));
+    }
+
+    #[test]
+    fn remote_endpoints_need_a_key() {
+        assert!(endpoint_needs_api_key(
+            "https://api.openai.com/v1",
+            "openai-completions"
+        ));
+        assert!(endpoint_needs_api_key(
+            "https://api.deepseek.com",
+            "deepseek-thinking"
+        ));
+        assert!(endpoint_needs_api_key(
+            "https://api.anthropic.com",
+            "anthropic-messages"
+        ));
+    }
+}
+
 fn model_default(protocol: &str) -> &'static str {
     match protocol {
         "deepseek-thinking" => "deepseek-chat",
@@ -590,9 +653,11 @@ fn ask_question(
     );
     // 会话级模式（F3）：这一轮按会话自己的 ask/agent 跑，不看全局默认。
     cfg.mode = mode;
-    // 前置校验：没有 API Key（本地 Ollama 除外）就不要进入「思考中」空转，
-    // 直接给一条可执行的错误提示。
-    if cfg.api_key.trim().is_empty() && cfg.protocol != "ollama" {
+    // 前置校验：远端接口没配 API Key 时不要进入「思考中」空转，直接给一条
+    // 可执行的错误提示。本地模型（Ollama，以及跑在 loopback / 内网上的 OpenAI
+    // 兼容服务）通常不需要 key，不能因为 key 为空就拦住它们 —— 否则本地用户
+    // 会一直看到「未配置」，AI 直接不可用。
+    if cfg.api_key.trim().is_empty() && endpoint_needs_api_key(&cfg.endpoint, &cfg.protocol) {
         push_notice(
             &conversations,
             &win.as_weak(),
