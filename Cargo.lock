@@ -1804,7 +1804,7 @@ dependencies = [
 
 [[package]]
 name = "fengheshell"
-version = "0.7.10"
+version = "0.7.11"
 dependencies = [
  "aes",
  "ai-copilot",

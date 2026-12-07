@@ -10,6 +10,14 @@ All notable changes are documented here. 本文件记录所有重要变更。
 > Entries up to and including `0.7.8` are the upstream record and keep the name
 > they shipped under.
 
+## [0.7.11] - 2026-12-07
+
+- **修复推理型模型「有思考、无回复」导致 AI 看起来不可用。** 部分 Ollama 模型（以及 DeepSeek 的思考模型）把正文放在 `delta.reasoning` / `reasoning_content`，思考阶段耗尽 `max_tokens` 时 `delta.content` 一直为空，旧的 OpenAI 兼容客户端只读 `content`，面板因此什么都不显示。现在会累积推理文本，并在正文为空时用它作为回复。已用本机 Ollama（gemma4 / qwen3）实测复现与验证。
+- 刷新 `docs/screenshots/01-welcome.png` 为当前构建的截图。
+
+- **Fix reasoning models showing "thinking but no reply" (AI looked unusable).** Some Ollama models (and DeepSeek's thinking models) put the answer in `delta.reasoning` / `reasoning_content`; when the thinking phase spends the whole `max_tokens` budget, `delta.content` stays empty, and the old OpenAI-compatible client only read `content`, so the panel showed nothing. The reasoning text is now accumulated and used as the reply when content ends up empty. Reproduced and verified against the local Ollama (gemma4 / qwen3).
+- Refresh `docs/screenshots/01-welcome.png` from the current build.
+
 ## [0.7.10] - 2026-12-07
 
 - **修复本地模型无法提问。** 发送前的 API Key 校验现在只要求远端接口提供 Key；`localhost`、`127.*`、内网地址、`*.local`、`host.docker.internal` 以及 Ollama 协议无需 Key 即可提问，避免本地 LM Studio / vLLM / llama.cpp 用户被误拦。
