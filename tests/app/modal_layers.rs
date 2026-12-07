@@ -637,3 +637,55 @@ fn saved_secret_reveal_flows_through_the_real_app_window() {
     .join()
     .unwrap();
 }
+
+/// Regression guard for the AI panel message list: a plain Rectangle has no
+/// intrinsic height, so an incorrectly-wrapped message row collapses to 0 and
+/// the user's question becomes invisible. Render the real window with and
+/// without a user message and require the AI dock's chat region to change.
+#[test]
+fn ai_panel_renders_a_user_message() {
+    std::thread::spawn(|| {
+        let (ui, window, _) = host();
+        let render = || {
+            slint::platform::update_timers_and_animations();
+            let mut pixels = vec![slint::Rgb8Pixel::default(); 1000 * 850];
+            window.request_redraw();
+            window.draw_if_needed(|r| {
+                r.render(&mut pixels, 1000);
+            });
+            slint::platform::update_timers_and_animations();
+            pixels
+        };
+        ui.set_ai_open(true);
+        ui.set_ai_active_id("render-conv".into());
+        ui.set_ai_messages(ModelRc::from(std::rc::Rc::new(VecModel::from(Vec::<
+            AiMessage,
+        >::new(
+        )))));
+        let before = render();
+        let msg = AiMessage {
+            role: 0, // ROLE_USER
+            text: "HELLO USER MESSAGE FOR RENDER TEST".into(),
+            ..Default::default()
+        };
+        ui.set_ai_messages(ModelRc::from(std::rc::Rc::new(VecModel::from(vec![msg]))));
+        let after = render();
+        // The AI dock is the right ~360px; sample its chat region and count
+        // changed pixels. If the message row collapses, the two renders are
+        // identical there and diff is ~0; a rendered bubble is thousands of px.
+        let mut diff = 0usize;
+        for y in 70..800 {
+            for x in 610..1000 {
+                if before[y * 1000 + x] != after[y * 1000 + x] {
+                    diff += 1;
+                }
+            }
+        }
+        assert!(
+            diff > 1000,
+            "AI user message did not render in the panel (only {diff} px changed)"
+        );
+    })
+    .join()
+    .unwrap();
+}
