@@ -10,6 +10,16 @@ All notable changes are documented here. 本文件记录所有重要变更。
 > Entries up to and including `0.7.8` are the upstream record and keep the name
 > they shipped under.
 
+## [0.7.10] - 2026-12-07
+
+- **修复本地模型无法提问。** 发送前的 API Key 校验现在只要求远端接口提供 Key；`localhost`、`127.*`、内网地址、`*.local`、`host.docker.internal` 以及 Ollama 协议无需 Key 即可提问，避免本地 LM Studio / vLLM / llama.cpp 用户被误拦。
+- **AI 消息渲染加入回归测试。** 用软件渲染器真实渲染窗口，确保用户提问气泡不会再因布局塌陷而不可见。
+- **流水线治理。** vendored rssh 参考快照的 npm audit 改为非阻塞（快照不参与 FengheShell 构建/发布），同时保持可见；macOS 测试与像素断言的稳定性修复随本版发布。
+
+- **Fixed local-model questions.** The pre-send API-key check now only requires a key for remote endpoints; localhost/private/`.local`/`host.docker.internal` endpoints and the Ollama protocol can send without a key, so local LM Studio / vLLM / llama.cpp users are no longer blocked.
+- **Added an AI message render regression test.** The real window is software-rendered to prove a user question can never silently collapse to zero height again.
+- **Pipeline hygiene.** The vendored rssh reference snapshot's npm audit is now non-blocking (it is not built or shipped by FengheShell), while remaining visible; macOS tests and a flaky pixel assertion were stabilised.
+
 ## [0.7.9] - 2026-11-18
 
 本版集中在 AI Copilot 面板的可用性、终端深色可读性与发布流水线。
