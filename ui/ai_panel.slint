@@ -273,6 +273,8 @@ export component AiPanel inherits Rectangle {
 
     callback close();
     callback send(string);
+    /// 重新提问 / 重试：空串 = 重跑上一条用户提问（用于错误与助手回复）。
+    callback retry(string);
     callback set-mode(string);
     callback clear();
     callback cancel();
@@ -1018,11 +1020,28 @@ export component AiPanel inherits Rectangle {
                                 background: Theme.bg-elevated;
                                 HorizontalLayout {
                                     padding: 8px;
+                                    spacing: 6px;
                                     Text {
                                         text: msg.text;
                                         wrap: word-wrap;
                                         color: Theme.text-primary;
                                         font-size: Theme.fs-sm;
+                                    }
+                                    Rectangle {
+                                        width: 16px;
+                                        height: 16px;
+                                        user-retry-ta := TouchArea {
+                                            mouse-cursor: pointer;
+                                            clicked => { root.retry(msg.text); }
+                                        }
+                                        Text {
+                                            text: "\u{E5D5}";
+                                            font-family: "Material Icons";
+                                            font-size: 13px;
+                                            color: user-retry-ta.has-hover ? Theme.accent : Theme.text-muted;
+                                            horizontal-alignment: center;
+                                            vertical-alignment: center;
+                                        }
                                     }
                                 }
                             }
@@ -1035,11 +1054,28 @@ export component AiPanel inherits Rectangle {
                                 HorizontalLayout {
                                     padding-left: 2px;
                                     padding-right: 2px;
+                                    spacing: 6px;
                                     Text {
                                         text: msg.text;
                                         wrap: word-wrap;
                                         color: Theme.text-secondary;
                                         font-size: Theme.fs-sm;
+                                    }
+                                    Rectangle {
+                                        width: 16px;
+                                        height: 16px;
+                                        assist-retry-ta := TouchArea {
+                                            mouse-cursor: pointer;
+                                            clicked => { root.retry(""); }
+                                        }
+                                        Text {
+                                            text: "\u{E5D5}";
+                                            font-family: "Material Icons";
+                                            font-size: 13px;
+                                            color: assist-retry-ta.has-hover ? Theme.accent : Theme.text-muted;
+                                            horizontal-alignment: center;
+                                            vertical-alignment: center;
+                                        }
                                     }
                                 }
                             }
@@ -1098,11 +1134,28 @@ export component AiPanel inherits Rectangle {
                                 background: Theme.danger.with-alpha(0.10);
                                 HorizontalLayout {
                                     padding: 8px;
+                                    spacing: 6px;
                                     Text {
                                         text: msg.text;
                                         wrap: word-wrap;
                                         color: Theme.danger;
                                         font-size: Theme.fs-sm;
+                                    }
+                                    Rectangle {
+                                        width: 16px;
+                                        height: 16px;
+                                        err-retry-ta := TouchArea {
+                                            mouse-cursor: pointer;
+                                            clicked => { root.retry(""); }
+                                        }
+                                        Text {
+                                            text: "\u{E5D5}";
+                                            font-family: "Material Icons";
+                                            font-size: 13px;
+                                            color: err-retry-ta.has-hover ? Theme.danger : Theme.text-muted;
+                                            horizontal-alignment: center;
+                                            vertical-alignment: center;
+                                        }
                                     }
                                 }
                             }

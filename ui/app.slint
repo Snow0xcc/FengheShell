@@ -759,6 +759,7 @@ export component AppWindow inherits Window {
     in-out property <bool> ai-yolo-mode: false;
     callback ai-set-yolo(bool);                   // toggle + persist
     callback ai-send(string);                     // question（发往当前会话）
+    callback ai-retry(string);                    // 空串 = 重跑上一条用户提问
     callback ai-clear();
     callback ai-cancel();
     callback ai-run-card(string);                 // card-id
@@ -2472,6 +2473,7 @@ export component AppWindow inherits Window {
                     set-mode(m) => { root.ai-set-mode(m); }
                     set-completion(v) => { root.ai-set-completion(v); }
                     send(text) => { root.ai-send(text); }
+                    retry(q) => { root.ai-retry(q); }
                     clear() => { root.ai-clear(); }
                     cancel() => { root.ai-cancel(); }
                     run-card(id) => { root.ai-run-card(id); }

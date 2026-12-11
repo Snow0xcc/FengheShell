@@ -1256,6 +1256,39 @@ pub(super) fn wire_ai(ctx: &WinCtx) {
         });
     }
     {
+        // 重试 / 重新提问：传入文本则重发该句；空串则重跑最近一条用户提问
+        //（错误卡片和助手回复上的重试用这个）。
+        let core = core.clone();
+        let win = window.clone();
+        window.on_ai_retry(move |question: SharedString| {
+            let Some(id) = current_conversation(&core, &win) else {
+                return;
+            };
+            let typed = question.trim().to_string();
+            let q = if typed.is_empty() {
+                core.conversations
+                    .lock()
+                    .ok()
+                    .and_then(|g| {
+                        g.get(&id).and_then(|c| {
+                            c.messages
+                                .iter()
+                                .rev()
+                                .find(|m| m.role == ROLE_USER && !m.text.is_empty())
+                                .map(|m| m.text.to_string())
+                        })
+                    })
+                    .unwrap_or_default()
+            } else {
+                typed
+            };
+            if q.trim().is_empty() {
+                return;
+            }
+            ask_question(&core, &win, &id, q, Trigger::User);
+        });
+    }
+    {
         let core = core.clone();
         let win = window.clone();
         window.on_ai_clear(move || {
