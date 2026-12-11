@@ -10,6 +10,12 @@ All notable changes are documented here. 本文件记录所有重要变更。
 > Entries up to and including `0.7.8` are the upstream record and keep the name
 > they shipped under.
 
+## [0.7.12] - 2026-12-07
+
+- **消息支持重试 / 重新提问。** 用户气泡、助手回复、错误卡片各有一个重试图标（↻）：用户气泡重发该条提问；助手回复重新生成（重跑最近一条提问）；错误卡片重跑最近一条用户提问。重试走正常提问流程，因此仍受「本轮未结束 / 并发上限」约束，不会并发踩同一终端。
+
+- **Retry / re-ask on messages.** User bubbles, assistant replies and error cards each get a retry icon (↻): a user bubble re-sends that question, an assistant reply regenerates (re-runs the latest question), an error card re-runs the latest user question. Retry goes through the normal ask path, so the "round still running / concurrency limit" gates still apply and two rounds never hit the same terminal at once.
+
 ## [0.7.11] - 2026-12-07
 
 - **修复推理型模型「有思考、无回复」导致 AI 看起来不可用。** 部分 Ollama 模型（以及 DeepSeek 的思考模型）把正文放在 `delta.reasoning` / `reasoning_content`，思考阶段耗尽 `max_tokens` 时 `delta.content` 一直为空，旧的 OpenAI 兼容客户端只读 `content`，面板因此什么都不显示。现在会累积推理文本，并在正文为空时用它作为回复。已用本机 Ollama（gemma4 / qwen3）实测复现与验证。
