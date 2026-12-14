@@ -760,7 +760,6 @@ export component AppWindow inherits Window {
     callback ai-set-agent-auto-run(bool);
     /// YOLO 模式（完全信任）：关脱敏 + 所有命令免审批。默认关。
     in-out property <bool> ai-yolo-mode: false;
-    in-out property <bool> ai-yolo-mode: false;
     callback ai-set-yolo(bool);                   // toggle + persist
     callback ai-send(string);                     // question（发往当前会话）
     callback ai-retry(string);                    // 空串 = 重跑上一条用户提问
