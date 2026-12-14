@@ -10,6 +10,14 @@ All notable changes are documented here. 本文件记录所有重要变更。
 > Entries up to and including `0.7.8` are the upstream record and keep the name
 > they shipped under.
 
+## [0.7.13] - 2026-12-14
+
+- **Agent 模式自动执行（安全版）。** 新设置「Agent 模式自动执行」（默认关、即时生效、跨窗口同步）：开启后，Agent 模式下通过命令形状校验、风险为只读或有副作用的命令可直接执行，无需逐条点卡片；**破坏性命令仍需审批**。与 YOLO 不同：脱敏保持开启、shape 校验不跳过、破坏性命令不放行。设置 → Interface → AI Copilot 中切换。
+- 修复 `ui/app.slint` 中一个重复的 `ai-yolo-mode` 属性声明（会导致 Slint 编译失败）。
+
+- **Agent auto-run (safe).** New "Agent auto-run" setting (default off, instant, synced across windows): when on, Agent-mode commands that pass the shape validator and are ReadOnly or Mutating execute without per-card approval; **Destructive commands still require approval**. Unlike YOLO, redaction stays on, the shape validator is not bypassed, and destructive commands are never auto-approved. Toggle in Settings → Interface → AI Copilot.
+- Fix a duplicate `ai-yolo-mode` property declaration in `ui/app.slint` that broke the Slint build.
+
 ## [0.7.12] - 2026-12-07
 
 - **消息支持重试 / 重新提问。** 用户气泡、助手回复、错误卡片各有一个重试图标（↻）：用户气泡重发该条提问；助手回复重新生成（重跑最近一条提问）；错误卡片重跑最近一条用户提问。重试走正常提问流程，因此仍受「本轮未结束 / 并发上限」约束，不会并发踩同一终端。
