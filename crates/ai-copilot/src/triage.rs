@@ -159,6 +159,10 @@ pub struct CopilotConfig {
     pub redaction_enabled: bool,
     /// 只读命令免点击自动执行（仍发生在用户可见终端里）。
     pub auto_run_readonly: bool,
+    /// Agent 模式自动执行：在 Agent 模式下，通过 shape 校验且风险为只读/有副作用
+    /// 的命令免点击直接执行；破坏性命令仍需审批。与 YOLO 不同：不关脱敏、不跳
+    /// shape 墙、不放行破坏性命令。默认关。
+    pub agent_auto_run: bool,
     /// YOLO 模式（完全信任）：关闭本地脱敏，并跳过 shape 校验与所有审批
     /// （含破坏性命令）直接执行。默认关；仅建议受控环境 / 本地模型使用。
     /// 开启后每轮审计会记录一条 Note，且脱敏开关被此项覆盖。
@@ -185,6 +189,7 @@ impl Default for CopilotConfig {
             shell: ShellKind::default(),
             redaction_enabled: true,
             auto_run_readonly: false,
+            agent_auto_run: false,
             yolo: false,
             locale: "zh-CN".into(),
             mode: CopilotMode::default(),
@@ -1007,8 +1012,14 @@ impl TriageEngine {
             explain: explain.to_string(),
             side_effect: side_effect.to_string(),
         });
-        // YOLO（完全信任）下 file_ops 的每一步也不再弹卡。
-        let approved = if auto_approve || self.cfg.yolo {
+        // YOLO（完全信任）下 file_ops 的每一步也不再弹卡；Agent 自动执行模式下
+        // 非破坏性步骤也免卡（破坏性仍走审批）。
+        let approved = if auto_approve
+            || self.cfg.yolo
+            || (self.cfg.agent_auto_run
+                && self.cfg.mode.is_agent()
+                && risk != RiskLevel::Destructive)
+        {
             true
         } else {
             match self.runtime.request_approval(&proposal).await {
@@ -1189,7 +1200,11 @@ impl TriageEngine {
                         format!("blocked: {}", input.cmd.chars().take(60).collect::<String>()),
                     );
                 }
+                let agent_auto = self.cfg.agent_auto_run && self.cfg.mode.is_agent();
                 let gate = if self.cfg.yolo {
+                    Gate::DirectRun
+                } else if agent_auto && assessment.level != RiskLevel::Destructive {
+                    // Agent 自动执行：只读/有副作用命令直接执行，破坏性命令仍保留闸门。
                     Gate::DirectRun
                 } else {
                     gate_of(&assessment)
@@ -1215,9 +1230,10 @@ impl TriageEngine {
                 });
 
                 // 墙 3：Human-in-the-Loop。绿灯 + auto_run_readonly 时策略放行；
-                // YOLO（完全信任）下一切命令直接放行。
+                // Agent 自动执行放行非破坏性命令；YOLO 下一切直接放行。
                 let auto_ok = self.cfg.yolo
-                    || (self.cfg.auto_run_readonly && assessment.level == RiskLevel::ReadOnly);
+                    || (self.cfg.auto_run_readonly && assessment.level == RiskLevel::ReadOnly)
+                    || (agent_auto && assessment.level != RiskLevel::Destructive);
                 let approved = if auto_ok {
                     true
                 } else {

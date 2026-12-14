@@ -544,6 +544,7 @@ fn ai_config(
         shell,
         redaction_enabled: s.ai_redaction_enabled(),
         auto_run_readonly: s.ai_auto_run_readonly(),
+        agent_auto_run: s.ai_agent_auto_run(),
         yolo: s.ai_yolo_mode(),
         locale: crate::i18n::current_code().to_string(),
         mode: s.ai_mode(),
@@ -872,6 +873,7 @@ pub(super) fn wire_ai(ctx: &WinCtx) {
         window.set_ai_model(s.ai_model().into());
         window.set_ai_redaction_enabled(s.ai_redaction_enabled());
         window.set_ai_auto_run_readonly(s.ai_auto_run_readonly());
+        window.set_ai_agent_auto_run(s.ai_agent_auto_run());
         window.set_ai_yolo_mode(s.ai_yolo_mode());
         window.set_ai_mode(s.ai_mode().as_str().into());
         window.set_ai_completion_enabled(s.ai_completion_enabled());
@@ -981,6 +983,26 @@ pub(super) fn wire_ai(ctx: &WinCtx) {
                 }
             });
             win.set_ai_yolo_mode(enabled);
+        });
+    }
+
+    // --- Agent 自动执行（Agent 下非破坏性命令免确认，破坏性仍审批）---------
+    {
+        let core = core.clone();
+        let store = store.clone();
+        let win = window.clone();
+        window.on_ai_set_agent_auto_run(move |enabled: bool| {
+            {
+                let mut s = store.borrow_mut();
+                s.set_ai_agent_auto_run(enabled);
+                let _ = s.save();
+            }
+            core.registry.for_each(|weak| {
+                if let Some(w) = weak.upgrade() {
+                    w.set_ai_agent_auto_run(enabled);
+                }
+            });
+            win.set_ai_agent_auto_run(enabled);
         });
     }
 
@@ -1460,6 +1482,7 @@ pub(super) fn wire_ai(ctx: &WinCtx) {
                         win.set_ai_model(s.ai_model().into());
                         win.set_ai_redaction_enabled(s.ai_redaction_enabled());
                         win.set_ai_auto_run_readonly(s.ai_auto_run_readonly());
+                        win.set_ai_agent_auto_run(s.ai_agent_auto_run());
                         win.set_ai_yolo_mode(s.ai_yolo_mode());
                     }
                 });

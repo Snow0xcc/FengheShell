@@ -451,11 +451,14 @@ export component InterfacePanel inherits Rectangle {
     in-out property <string> ai-api-key-input: "";
     in-out property <bool> ai-redaction-enabled: true;
     in-out property <bool> ai-auto-run-readonly: false;
+    in-out property <bool> ai-agent-auto-run: false;
     in-out property <bool> ai-completion-enabled: true;
     callback ai-set-completion(bool);
     // YOLO 模式（完全信任）：即时开关，不走 Save 按钮。
     in-out property <bool> ai-yolo-mode: false;
     callback ai-set-yolo(bool);
+    // Agent 自动执行（Agent 下非破坏性命令免确认）：即时开关，不走 Save。
+    callback ai-set-agent-auto-run(bool);
     callback ai-apply-settings(string, string, string, string, bool, bool);
     callback ai-export-audit();
     // --- 模型配置 / 记忆 / 技能 / 并发（M2：F2 F7 F8 D3）----------------
@@ -1686,11 +1689,23 @@ export component InterfacePanel inherits Rectangle {
                     label: root.lang-en ? "Auto-run read-only commands" : "只读命令免确认执行";
                     desc: root.lang-en
                         ? "Green (read-only) suggestions run without a click - still inside the terminal you are watching."
-                        : "绿色（只读）建议无需点击即可执行 —— 仍然发生在你眼前的终端里。";
+                        : "绿色（只读）建议无需点击即可执行 —— 仍发生在你可见的终端里。";
                     show-divider: false;
                     Switch {
                         on: root.ai-auto-run-readonly;
                         toggled(v) => { root.ai-auto-run-readonly = v; }
+                    }
+                }
+                // Agent 自动执行：Agent 模式下只读/有副作用命令免确认，破坏性命令仍需审批。
+                SettingRow {
+                    label: root.lang-en ? "Agent auto-run" : "Agent 模式自动执行";
+                    desc: root.lang-en
+                        ? "In Agent mode, read-only and mutating commands run without a click; destructive commands still need approval. Redaction and the shape validator stay on."
+                        : "Agent 模式下只读/有副作用命令免确认直接执行；破坏性命令仍需审批。脱敏与命令形状校验保持开启。";
+                    show-divider: false;
+                    Switch {
+                        on: root.ai-agent-auto-run;
+                        toggled(v) => { root.ai-agent-auto-run = v; root.ai-set-agent-auto-run(v); }
                     }
                 }
                 // YOLO：完全信任模式。即时开关（不等 Save），开启时覆盖脱敏开关。

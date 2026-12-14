@@ -400,6 +400,10 @@ pub struct ConfigFile {
     /// 只读命令（绿色 Gate）跳过确认直接执行 —— 仍发生在用户可见的终端里。
     #[serde(default)]
     pub ai_auto_run_readonly: bool,
+    /// Agent 模式自动执行：Agent 下只读/有副作用命令免确认执行，破坏性命令仍需审批。
+    /// 不关脱敏、不跳 shape 墙（与 YOLO 不同）。默认关。
+    #[serde(default)]
+    pub ai_agent_auto_run: bool,
     /// YOLO 模式（完全信任）：关闭本地脱敏，并不再对任何命令（含破坏性）
     /// 弹卡审批。默认关。仅建议受控环境 / 本地模型下开启。
     #[serde(default)]

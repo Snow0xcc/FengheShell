@@ -1629,6 +1629,15 @@ impl ConfigStore {
         self.cache.ai_auto_run_readonly
     }
 
+    /// Agent 模式自动执行：Agent 下只读/有副作用命令免确认，破坏性仍需审批。
+    pub fn ai_agent_auto_run(&self) -> bool {
+        self.cache.ai_agent_auto_run
+    }
+
+    pub fn set_ai_agent_auto_run(&mut self, enabled: bool) {
+        self.cache.ai_agent_auto_run = enabled;
+    }
+
     /// YOLO 模式（完全信任）：脱敏关闭 + 所有命令免审批直接执行。
     pub fn ai_yolo_mode(&self) -> bool {
         self.cache.ai_yolo_mode
